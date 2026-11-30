@@ -4,6 +4,15 @@
   ...
 }:
 let
+  # TODO: drop once upstream nu_scripts stops using `update cells --columns` (deprecated in nu 0.117)
+  nuScripts = pkgs.nu_scripts.overrideAttrs (old: {
+    postPatch = (old.postPatch or "") + ''
+      substituteInPlace custom-completions/gh/gh-completions.nu \
+        --replace-fail "update cells --columns [starredAt] { \$in | into datetime }" \
+                       "update cells { \$in | into datetime } starredAt"
+    '';
+  });
+
   completionNames = [
     "as"
     "cargo"
@@ -34,7 +43,7 @@ let
   nuCompletions = pkgs.writeText "nushell-completions.nu" (
     lib.concatMapStringsSep "\n" (
       name:
-      "export use ${pkgs.nu_scripts}/share/nu_scripts/custom-completions/${name}/${name}-completions.nu *"
+      "export use ${nuScripts}/share/nu_scripts/custom-completions/${name}/${name}-completions.nu *"
     ) completionNames
   );
 
@@ -67,7 +76,7 @@ in
     etc = {
       "nushell/plugins/skim".source = "${pkgs.nushellPlugins.skim}/bin/nu_plugin_skim";
       "nushell/scripts/ultimate_extractor.nu".source =
-        "${pkgs.nu_scripts}/share/nu_scripts/modules/data_extraction/ultimate_extractor.nu";
+        "${nuScripts}/share/nu_scripts/modules/data_extraction/ultimate_extractor.nu";
       "nushell/scripts/completions.nu".source = nuCompletions;
       "nushell/scripts/fzf.nu".source = fzfIntegration;
       "nushell/scripts/zoxide.nu".source = zoxideIntegration;
