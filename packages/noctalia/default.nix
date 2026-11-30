@@ -3,9 +3,7 @@ let
   inherit (pkgs) lib;
   official = inputs.noctalia-official-plugins;
   community = inputs.noctalia-community-plugins;
-  # GSR 6.1.2 assumes FFmpeg 9 needs NVENC 13.1 and rejects NVIDIA 595
-  # (NVENC 13.0) before encoding. FFmpeg 8 passes its compatibility check.
-  gpuScreenRecorder = pkgs.gpu-screen-recorder.override { ffmpeg = pkgs.ffmpeg_8; };
+  gpuScreenRecorder = pkgs.gpu-screen-recorder;
   pluginFiles =
     pkgs.runCommand "noctalia-plugins"
       {

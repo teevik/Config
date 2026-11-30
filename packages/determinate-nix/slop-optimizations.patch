@@ -1283,10 +1283,10 @@ diff --git a/tests/functional/meson.build b/tests/functional/meson.build
 index 1e43c2000..e1d412b29 100644
 --- a/tests/functional/meson.build
 +++ b/tests/functional/meson.build
-@@ -85,6 +85,7 @@ suites = [
-       'derivation-advanced-attributes.sh',
+@@ -87,6 +87,7 @@ suites = [
        'derivation-json.sh',
        'dump-db.sh',
+       'eval-deep-store-copy.sh',
 +      'eval-speculation.sh',
        'eval-store.sh',
        'eval.sh',

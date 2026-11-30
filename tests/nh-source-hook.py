@@ -34,7 +34,9 @@ with open(os.environ['NH_TEST_LOG'], 'a') as log:
     executable(root / "nix", common + """
 if sys.argv[1:3] == ['flake', 'update']:
     Path(os.environ['NH_TEST_CHECKOUT'], 'flake.lock').write_text('updated')
-elif sys.argv[1:2] != ['build']:
+elif sys.argv[1:2] == ['build']:
+    print('/nix/store/built-system')
+else:
     if sys.argv[1:] == ['eval', '--impure', '--raw', '--file',
                         str(Path(os.environ['NH_TEST_CONFIG_ROOT'],
                                  'modules/nixos/minimal/source-snapshot.nix'))]:

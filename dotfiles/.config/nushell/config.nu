@@ -422,3 +422,7 @@ def --wrapped sudo [...args] {
     notify-send "Sudo" "Password may be required"
     ^sudo ...$args
 }
+
+# Advent of Code helpers (`aoc run`, `aoc new`, ...), skipped where the repo is absent.
+const aoc = "~/Documents/Projects/advent-of-code-2026/aoc.nu" | path expand
+use (if ($aoc | path exists) { $aoc }) *

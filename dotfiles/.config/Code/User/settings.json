@@ -197,6 +197,22 @@
   "[typst]": {
     "editor.defaultFormatter": "myriad-dreamin.tinymist",
   },
+  // Tinymist tags everything in math with a `math` modifier, which the theme
+  // colours uniformly. These rules colour the token types separately.
+  "editor.semanticTokenColorCustomizations": {
+    "[Catppuccin Mocha]": {
+      "rules": {
+        "pol.math": "#89b4fa",
+        "function.math": { "foreground": "#89b4fa", "italic": true },
+        "operator.math": "#89dceb",
+        "delim.math": "#9399b2",
+        "punct.math": "#9399b2",
+        "number.math": "#fab387",
+        "string.math": "#a6e3a1",
+        "text.math": "#cdd6f4",
+      },
+    },
+  },
   "[yaml]": {
     "editor.defaultFormatter": "redhat.vscode-yaml",
   },
@@ -209,4 +225,5 @@
     "scminput": false,
   },
   "jupyter.widgetScriptSources": ["jsdelivr.com", "unpkg.com"],
+  "git.enableSmartCommit": true,
 }
