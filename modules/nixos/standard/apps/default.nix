@@ -10,7 +10,7 @@
     ./firefox.nix
     ./google-chrome.nix
     ./nh-eval-cache.nix
-    ./t3code.nix
+    ./t3code
   ];
 
   environment.sessionVariables = {
