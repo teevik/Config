@@ -81,7 +81,7 @@ def main [source: path] {
             [flake update]
             [build --no-link --print-build-logs --file packages/nu-scripts/update-targets.nix roc-nightly t3code-nightly cachyos-eac]
         ])
-        assert equal (calls | where tool == fetch | get args | flatten) [src pnpmDeps]
+        assert equal (calls | where tool == fetch | get args | flatten) [src pnpmDeps resourceMonitorCargoDeps hyprlandCaptureCargoDeps]
         let after = (contents $checkout)
         assert ($after != $before)
         let t3 = (open --raw ($checkout | path join packages/t3code-nightly.nix))

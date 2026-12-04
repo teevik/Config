@@ -27,6 +27,11 @@ export def t3-source [root: path, version: string, lock: string] {
     let source = ($root | path join sources $version)
     mkdir $source
     $lock | save --force ($source | path join pnpm-lock.yaml)
+    # The Cargo locks stay the same across fixture versions.
+    for crate in [resource-monitor hyprland-snap-shot] {
+        mkdir ($source | path join native $crate)
+        $"($crate) fixture lock" | save --force ($source | path join native $crate Cargo.lock)
+    }
 }
 
 # `git ls-remote --tags --refs` output for the given tags.

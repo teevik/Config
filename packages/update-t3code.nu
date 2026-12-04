@@ -8,6 +8,8 @@ const tag_pattern = '^\S+\s+refs/tags/v(?<version>[0-9]+\.[0-9]+\.[0-9]+-nightly
 # Source paths that determine each dependency's contents, besides its recipe.
 const dependency_inputs = {
     pnpmDeps: [package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc]
+    resourceMonitorCargoDeps: [native/resource-monitor/Cargo.lock]
+    hyprlandCaptureCargoDeps: [native/hyprland-snap-shot/Cargo.lock]
 }
 
 # Tags are cheap to list and, unlike the releases API, not rate limited.
@@ -26,6 +28,8 @@ def current-state [targets: path] {
         hashes = {
             src = p.src.outputHash;
             pnpmDeps = p.pnpmDeps.outputHash;
+            resourceMonitorCargoDeps = p.resourceMonitorCargoDeps.outputHash;
+            hyprlandCaptureCargoDeps = p.hyprlandCaptureCargoDeps.outputHash;
         };
     }' | from json)
 }

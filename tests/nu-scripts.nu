@@ -58,6 +58,9 @@ def main [source: path, probe: path] {
             assert ($source | str contains $'version = "($version)";')
             assert ($source | str contains (fixture-hash $"src:($version)"))
             assert ($source | str contains (fixture-hash $"pnpmDeps:($lock)"))
+            for crate in [[attr dir]; [resourceMonitorCargoDeps resource-monitor] [hyprlandCaptureCargoDeps hyprland-snap-shot]] {
+                assert ($source | str contains (fixture-hash $"($crate.attr):($crate.dir) fixture lock"))
+            }
         }
 
         # Newest by date and build, not tag order; stable releases are ignored.
@@ -66,11 +69,11 @@ def main [source: path, probe: path] {
         $env.MOCK_TAGS = (t3-tags [v0.0.47 v0.0.47-nightly.20261007.2701 v0.0.47-nightly.20261006.2690 v0.0.46-nightly.20261005.2667])
         assert-success (do $t3_run '--no-build')
         do $assert_declared 0.0.47-nightly.20261007.2701 'lock a'
-        assert equal (do $fetches) [src pnpmDeps]
+        assert equal (do $fetches) [src pnpmDeps resourceMonitorCargoDeps hyprlandCaptureCargoDeps]
         let calls = (open --raw $env.MOCK_LOG | lines | each { from json } | where tool == nix)
         # Each corrected hash gets a confirming build, which reuses the output.
         let src = [build --no-link --keep-going --file $targets t3code-nightly.src]
-        let dependencies = [build --no-link --keep-going --file $targets t3code-nightly.pnpmDeps]
+        let dependencies = [build --no-link --keep-going --file $targets t3code-nightly.pnpmDeps t3code-nightly.resourceMonitorCargoDeps t3code-nightly.hyprlandCaptureCargoDeps]
         assert equal ($calls | where {|call| $call.args.0 == build } | get args) [$src $src $dependencies $dependencies]
         print 'PASS: T3 nightly selection and hash refresh from mismatch reports'
 

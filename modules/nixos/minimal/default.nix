@@ -2,6 +2,7 @@
   config,
   pkgs,
   lib,
+  inputs,
   perSystem,
   ...
 }:
@@ -10,6 +11,7 @@ let
 in
 {
   imports = [
+    inputs.iets.nixosModules.default
     ./install-seed.nix
     ./networking.nix
     ./parallel-eval.nix
@@ -36,8 +38,18 @@ in
       nixos.enable = false;
     };
 
+    # iets answers nix, nix-build, nix-shell, nix-instantiate and nix-eval-jobs;
+    # everything else, the daemon included, is Determinate Nix, which iets also
+    # falls back to for what it does not support. This sets nix.package, so
+    # nixos-rebuild and nh go through iets too.
+    iets.classic = {
+      enable = true;
+      nix = perSystem.self.determinate-nix;
+    };
+    # Keep nix-direnv; iets's use_flake only takes local flake refs.
+    iets.direnv.enable = false;
+
     nix = {
-      package = perSystem.self.determinate-nix;
       channel.enable = false;
       # Deduplicate on an idle, AC-powered maintenance timer instead of
       # adding hashing/linking work to every build and substitution.

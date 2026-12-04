@@ -5,7 +5,6 @@
 }:
 {
   imports = [
-    ./codex-desktop.nix
     ./nautilus.nix
     ./firefox.nix
     ./google-chrome.nix

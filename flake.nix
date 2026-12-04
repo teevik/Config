@@ -67,6 +67,9 @@
       url = "github:DeterminateSystems/nix-src";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Rust Nix evaluator in front of Determinate Nix (modules/nixos/minimal).
+    # Not following our nixpkgs keeps it substitutable from cache.numtide.com.
+    iets.url = "github:numtide/iets";
     hyprland-contrib = {
       url = "github:hyprwm/contrib";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -76,10 +79,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     llm-agents.url = "github:numtide/llm-agents.nix";
-    codex-desktop-linux = {
-      url = "github:ilysenko/codex-desktop-linux";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     agent-skills = {
       url = "github:Kyure-A/agent-skills-nix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -126,6 +125,8 @@
     let
       # Patches applied to a flake input before anything evaluates it. Building
       # the patched source fails once a patch is already upstream, so drop it then.
+      # A patched input is import from derivation: iets cannot evaluate it until
+      # the patched source is built, so those runs fall back to Determinate Nix.
       patchInput =
         name: patches:
         let
@@ -150,12 +151,6 @@
 
       inputs = unpatchedInputs // {
         inherit nixpkgs;
-        # Temporary: OpenAI's 26.1117 package adds resources/node, a copy of
-        # cua_node/bin/node, which segfaults unless patchelf adds its rpath
-        # before setting the interpreter, as upstream already does for the copy.
-        codex-desktop-linux = patchInput "codex-desktop-linux" [
-          ./patches/codex-desktop-linux-node-rpath-first.patch
-        ];
         # The public packages set eagerly filters the whole catalog by
         # platform. Use its lazy constructor with the SAME upstream pkgs,
         # not our system pkgs, to preserve all selected package derivations.

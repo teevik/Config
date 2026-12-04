@@ -20,6 +20,8 @@ def t3-declared [file: path] {
         version: ($source | parse --regex 'version = "(?<version>[^"]+)";' | first).version
         src: (do $field '(?s)fetchFromGitHub \{.*?hash = "(?<hash>[^"]+)"')
         pnpmDeps: (do $field '(?s)fetchPnpmDeps \{.*?hash = "(?<hash>[^"]+)"')
+        resourceMonitorCargoDeps: (do $field '(?s)resourceMonitor = .*?cargoHash = "(?<hash>[^"]+)"')
+        hyprlandCaptureCargoDeps: (do $field '(?s)hyprlandCapture = .*?cargoHash = "(?<hash>[^"]+)"')
     }
 }
 
@@ -42,6 +44,8 @@ def t3-expected [attr: string, version: string] {
     match $attr {
         src => (fixture-hash $"src:($version)")
         pnpmDeps => (fixture-hash ('pnpmDeps:' + (open --raw ($source | path join pnpm-lock.yaml))))
+        resourceMonitorCargoDeps => (fixture-hash ('resourceMonitorCargoDeps:' + (open --raw ($source | path join native/resource-monitor/Cargo.lock))))
+        hyprlandCaptureCargoDeps => (fixture-hash ('hyprlandCaptureCargoDeps:' + (open --raw ($source | path join native/hyprland-snap-shot/Cargo.lock))))
     }
 }
 
@@ -74,7 +78,7 @@ def t3-nix [args: list<string>] {
                 {
                     version: $declared.version
                     srcPath: (t3-out-path $declared src)
-                    hashes: ($declared | select src pnpmDeps)
+                    hashes: ($declared | select src pnpmDeps resourceMonitorCargoDeps hyprlandCaptureCargoDeps)
                 } | to json | print
             } else {
                 let attrs = ($apply | parse --regex '"(?<attr>[A-Za-z]+)"' | get attr)

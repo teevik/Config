@@ -44,14 +44,14 @@ let
     pname = "t3code-resource-monitor";
     inherit version src;
     sourceRoot = "${src.name}/native/resource-monitor";
-    cargoLock.lockFile = "${src}/native/resource-monitor/Cargo.lock";
+    cargoHash = "sha256-QartZALjE2BxgfKcV3CJjtG6oSNE/Vcbz2ESx1UrRbk=";
   };
 
   hyprlandCapture = pkgs.rustPlatform.buildRustPackage {
     pname = "t3code-hyprland-capture";
     inherit version src;
     sourceRoot = "${src.name}/native/hyprland-snap-shot";
-    cargoLock.lockFile = "${src}/native/hyprland-snap-shot/Cargo.lock";
+    cargoHash = "sha256-oki1DAzUJ/8YIFhaJlw2wOukiQMcAaexdJqxDcFXFW4=";
   };
 
   pnpmDeps = pkgs.fetchPnpmDeps {
@@ -139,6 +139,10 @@ let
       inherit electron hyprlandCapture;
       # Exposed so update-t3code.nu can refresh the dependency hashes.
       inherit resourceMonitor;
+      # The fixed-output part of each cargoHash. A hash, unlike reading
+      # Cargo.lock from src, needs no build during evaluation (iets refuses one).
+      resourceMonitorCargoDeps = resourceMonitor.cargoDeps.vendorStaging;
+      hyprlandCaptureCargoDeps = hyprlandCapture.cargoDeps.vendorStaging;
     };
 
     meta = oldAttrs.meta // {
@@ -158,8 +162,10 @@ let
           passthru = (oldAttrs.passthru or { }) // {
             inherit (nightlyUnwrapped)
               hyprlandCapture
+              hyprlandCaptureCargoDeps
               pnpmDeps
               resourceMonitor
+              resourceMonitorCargoDeps
               src
               ;
             unwrapped = nightlyUnwrapped;
