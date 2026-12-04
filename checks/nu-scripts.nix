@@ -28,6 +28,7 @@ let
     root = ../.;
     fileset = pkgs.lib.fileset.unions [
       ../packages
+      ../modules/nixos/eac/sources.json
       ../scripts
       ../tests
       ../modules/nixos/minimal/install-seed.nix
@@ -50,7 +51,12 @@ pkgs.runCommand "nu-scripts-check"
     ${pkgs.lib.getExe pkgs.nushell} --no-config-file \
       ${source}/tests/package-update.nu ${source}
     # The bootstrap test snapshots a real repository, so real Git goes first.
-    PATH=${pkgs.lib.makeBinPath [ nixosAnywhere pkgs.git ]}:$PATH \
+    PATH=${
+      pkgs.lib.makeBinPath [
+        nixosAnywhere
+        pkgs.git
+      ]
+    }:$PATH \
       ${pkgs.lib.getExe pkgs.nushell} --no-config-file ${source}/tests/install.nu ${source}
     PATH=${pkgs.lib.makeBinPath [ pkgs.nushell ]}:$PATH \
       ${pkgs.lib.getExe pkgs.python3} ${source}/tests/terminal-wrapper.py

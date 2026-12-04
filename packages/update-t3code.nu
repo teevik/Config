@@ -76,9 +76,12 @@ def build-inputs [targets: path, file: path, attrs: list<string>] {
     let names = ($attrs | each {|attr| $'"($attr)"' } | str join ' ')
     for _ in 1..3 {
         let log = (mktemp --tmpdir t3code-update.XXXXXX)
-        # Stream the build output while keeping a copy to parse. The exit status
-        # does not survive the pipe, so success is checked by output paths below.
-        ^nix build --no-link --keep-going --file $targets ...$installables e>| tee { save --force $log } | print
+        # Stream the build output while keeping a copy to parse. A failed build
+        # is expected while hashes are stale, so its error is ignored here and
+        # success is checked by output paths below.
+        do --ignore-errors {
+            ^nix build --no-link --keep-going --file $targets ...$installables e>| tee { save --force $log } | print
+        }
         let mismatches = (open --raw $log
             | parse --regex 'specified:\s+(?<specified>sha256-\S+)\s+got:\s+(?<got>sha256-\S+)')
         rm $log

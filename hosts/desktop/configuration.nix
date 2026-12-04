@@ -13,6 +13,9 @@
     flake.nixosModules.gaming
     flake.nixosModules.nvidia
     flake.nixosModules.binary-cache
+    # Easy Anti-Cheat Linux v2 boot on CachyOS's signed kernel. Needs one-time
+    # Secure Boot setup first: see modules/nixos/eac/README.md.
+    # flake.nixosModules.eac
   ];
 
   nixpkgs.hostPlatform = "x86_64-linux";

@@ -1,4 +1,5 @@
 {
   "roc-nightly": "packages/roc-nightly.nix",
-  "t3code-nightly": "packages/t3code-nightly.nix"
+  "t3code-nightly": "packages/t3code-nightly.nix",
+  "cachyos-eac": "modules/nixos/eac/sources.json"
 }

@@ -85,10 +85,17 @@ def main [
     } else {
         [{label: 'all flake inputs', script: update-inputs.nu, args: [], package: null}]
     }
-    let chains = [
+    # A CachyOS EAC bump moves the kernel, so like the system inputs it waits
+    # for a full update.
+    let kernel = if $apps {
+        []
+    } else {
+        [[{label: 'CachyOS EAC kernel', script: update-cachyos-eac.nu, args: [], package: cachyos-eac}]]
+    }
+    let chains = ([
         ($inputs | append {label: 'T3 Code nightly', script: update-t3code.nu, args: [--no-build], package: t3code-nightly})
         [{label: 'Roc nightly', script: update-roc.nu, args: [], package: roc-nightly}]
-    ]
+    ] | append $kernel)
     cd $root
     try {
         let failures = ($chains | par-each --keep-order {|chain|

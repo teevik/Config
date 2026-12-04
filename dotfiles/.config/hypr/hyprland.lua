@@ -4,7 +4,37 @@ local config_dir = (os.getenv("XDG_CONFIG_HOME") or home .. "/.config") .. "/hyp
 package.path = "/run/current-system/sw/share/hyprland/split-monitor-workspaces/?.lua;" .. package.path
 local smw = require("split-monitor-workspaces")
 
+-- nwg-displays owns monitors.lua (mode, position, scale) and rewrites it on
+-- every apply, so colour settings are merged into its rules here instead.
+local monitor_overrides = {
+  -- Always-on HDR for the Samsung Odyssey G85SB (QD-OLED, HDR True Black 400).
+  -- Disabled for now; uncomment the entry to turn it back on.
+  -- ["DP-4"] = {
+  --   bitdepth = 10,
+  --   cm = "hdr",
+  --   -- Brightness of SDR white in nits; the default of 80 is too dim for a desktop.
+  --   -- The panel holds about 250 nits full-screen before its brightness limiter dims it.
+  --   sdr_max_luminance = 200,
+  --   -- SDR black maps to OLED black instead of the 0.2 nit LCD default.
+  --   sdr_min_luminance = 0.005,
+  --   -- Decode SDR as gamma 2.2, which is what it was authored on; the piecewise
+  --   -- sRGB default lifts shadows and looks washed out on OLED.
+  --   sdr_eotf = "gamma22",
+  --   -- The panel's EDID advertises a 400 nit peak. With "Peak Brightness: High"
+  --   -- set in the monitor's menu it reaches about 1000; tell apps so by adding
+  --   -- max_luminance = 1000 here.
+  -- },
+}
+
+local define_monitor = hl.monitor
+hl.monitor = function(rule)
+  for key, value in pairs(monitor_overrides[rule.output] or {}) do
+    rule[key] = value
+  end
+  return define_monitor(rule)
+end
 dofile(config_dir .. "/monitors.lua")
+hl.monitor = define_monitor
 dofile(config_dir .. "/workspaces.lua")
 
 hl.on("hyprland.start", function()
@@ -19,6 +49,12 @@ end)
 hl.config({
   cursor = {
     inactive_timeout = 10,
+  },
+
+  render = {
+    -- Never switch a monitor into HDR for a fullscreen window: the modeset
+    -- blanks the display, and Electron apps trigger it on every fullscreen.
+    cm_auto_hdr = 0,
   },
 
   misc = {

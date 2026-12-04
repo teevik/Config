@@ -106,6 +106,47 @@ def t3-nix [args: list<string>] {
     true
 }
 
+# The CachyOS mirror listing: a fixture kernel release, with the boot loader and
+# signing key at whatever the checkout pins, so only the kernel moves.
+def cachyos-listing [mode: string] {
+    let pins = (open modules/nixos/eac/sources.json)
+    mut files = [
+        linux-cachyos-eac-99.0.0-1-x86_64.pkg.tar.zst
+        linux-cachyos-eac-headers-99.0.0-1-x86_64.pkg.tar.zst
+        linux-cachyos-eac-nvidia-open-99.0.0-1-x86_64.pkg.tar.zst
+        linux-cachyos-eac-nvidia-580xx-99.0.0-1-x86_64.pkg.tar.zst
+        $"systemd-boot-cachyos-signed-($pins.systemdBoot.version)-x86_64.pkg.tar.zst"
+        $"cachyos-eac-signing-key-($pins.signingKey.version)-any.pkg.tar.zst"
+    ]
+    if $mode == 'cachyos-two-kernels' {
+        $files = ($files | append linux-cachyos-eac-99.0.1-1-x86_64.pkg.tar.zst)
+    }
+    if $mode == 'cachyos-nvidia-mismatch' {
+        $files = ($files | where {|file| $file !~ 'nvidia-open' } | append linux-cachyos-eac-nvidia-open-98.0.0-1-x86_64.pkg.tar.zst)
+    }
+    $files | each {|file| $'<a href="($file)">($file)</a> <a href="($file).sig">($file).sig</a>' } | str join "\n"
+}
+
+# Model Nix for the CachyOS EAC updater's prefetches and metadata build;
+# returns false for other commands, including validation builds.
+def cachyos-nix [args: list<string>] {
+    if ($args | first 2) in [[store prefetch-file] [flake prefetch]] {
+        if (failing prefetch) { fail prefetch }
+        {hash: (fixture-hash ($args | last))} | to json | print
+    } else if $args.0 == 'build' and 'cachyos-eac.metadata' in $args {
+        if (failing metadata) { fail metadata }
+        let release = (open modules/nixos/eac/sources.json).kernel.release
+        let out = ($env.MOCK_CACHYOS | path join $"metadata-($release)")
+        mkdir $out
+        $"CONFIG_FIXTURE_RELEASE=($release)\nCONFIG_LOCALVERSION=\"-cachyos-eac\"\n" | save --force ($out | path join config)
+        "999.0.1\n" | save --force ($out | path join nvidia-version)
+        print $out
+    } else {
+        return false
+    }
+    true
+}
+
 def git-command [args: list<string>] {
     assert equal ($args | first 3) [ls-remote --tags --refs]
     assert equal ($args | skip 3) [https://github.com/pingdotgg/t3code 'v*-nightly.*']
@@ -120,6 +161,7 @@ def update-command [tool: string, args: list<string>] {
     match $tool {
         'nix' => {
             if (t3-nix $args) { return }
+            if (cachyos-nix $args) { return }
             if $args.0 == 'eval' {
                 # Exercise the native fallback here; the parallel path is
                 # checked against real Nix in tests/update-inputs.py.
@@ -141,12 +183,19 @@ def update-command [tool: string, args: list<string>] {
                     assert (open --raw packages/t3code-nightly.nix | str contains '0.0.99-nightly.20261001.42')
                     assert equal (open --raw flake.lock | from json).fixture updated
                 }
+                if cachyos-eac in $args {
+                    assert equal (open modules/nixos/eac/sources.json).kernel.release 99.0.0-1
+                }
                 if (failing build) { fail build }
             } else { error make {msg: $"Unexpected Nix command: ($args)"} }
         }
         'git' => { git-command $args }
         'curl' => {
             let url = ($args | last)
+            if $url == 'https://mirror.cachyos.org/repo/x86_64/cachyos/' {
+                print (cachyos-listing $release_mode)
+                return
+            }
             assert equal $url 'https://api.github.com/repos/roc-lang/nightlies/releases/latest'
             if $release_mode == 'require-auth' {
                 let input = if '@-' in $args { ^cat } else { '' }

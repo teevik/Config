@@ -21,9 +21,25 @@ let
   perSystem = {
     inherit (llmAgents.overlays.shared-nixpkgs agentPkgs agentPkgs) llm-agents;
   };
+  cachyos = pkgs.callPackage ../../modules/nixos/eac/cachyos.nix { };
   targets = {
     roc-nightly = import ../roc-nightly.nix { inherit pkgs; };
     t3code-nightly = import ../t3code-nightly.nix { inherit perSystem pkgs; };
+    # Building this verifies every hash and CachyOS signature, and that the
+    # stored kernel config matches the image. The updater reads `metadata`.
+    cachyos-eac =
+      pkgs.linkFarm "cachyos-eac" {
+        inherit (cachyos)
+          kernel
+          nvidiaModules
+          systemdBoot
+          nvidia
+          configCheck
+          ;
+      }
+      // {
+        inherit (cachyos) metadata;
+      };
   };
 in
 builtins.mapAttrs (name: _: targets.${name}) (

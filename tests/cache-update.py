@@ -53,6 +53,7 @@ class UpdateArtifactTests(unittest.TestCase):
             (root / "packages").mkdir()
             (root / "packages/update-packages.json").write_text(catalog)
             for name in files:
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
                 (root / name).write_text("old")
                 source = artifact / "sources" / name
                 source.parent.mkdir(parents=True, exist_ok=True)
