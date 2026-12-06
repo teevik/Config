@@ -34,8 +34,3 @@ refresh *args:
 # Build this host, then switch, or stage for next boot if the kernel changed
 apply:
     @nix run --impure --expr 'import ./packages/nu-scripts {}' . -- scripts/apply.nu
-
-# Deploy the homelab; add --override-input homelab PATH to test a local checkout
-[positional-arguments]
-deploy-homelab *args:
-    nixos-rebuild switch --flake .#homelab --target-host homelab --sudo --no-reexec "$@"

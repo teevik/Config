@@ -1,8 +1,8 @@
 use std/assert
-use test-utils.nu [with-scratch assert-success t3-source t3-tags fixture-hash]
+use test-utils.nu [with-scratch assert-success fixture-hash]
 
 def owned-files [] {
-    [flake.lock modules/nixos/eac/sources.json packages/roc-nightly.nix packages/t3code-nightly.nix]
+    [flake.lock modules/nixos/eac/sources.json packages/roc-nightly.nix]
 }
 
 def contents [root: path] {
@@ -39,10 +39,10 @@ def cachyos-actions [] {
     calls | where {|call| $call.tool == 'nix' and (cachyos-call $call.args) } | each {|call| $call.args | last }
 }
 
-# Nix commands other than evaluations, T3 Code's dependency builds and the
-# CachyOS EAC updater's fetches, which run alongside the input refresh.
+# Nix commands other than evaluations and the CachyOS EAC updater's fetches,
+# which run alongside the input refresh.
 def nix-actions [] {
-    calls | where {|call| $call.tool == 'nix' and $call.args.0 != 'eval' and '--keep-going' not-in $call.args and not (cachyos-call $call.args) } | get args
+    calls | where {|call| $call.tool == 'nix' and $call.args.0 != 'eval' and not (cachyos-call $call.args) } | get args
 }
 
 def run-update [checkout: path, args: list<string>, failure: string = '', release: string = 'valid'] {
@@ -56,10 +56,7 @@ def main [source: path] {
     let source = ($source | path expand)
     with-scratch {|scratch|
         $env.MOCK_LOG = ($scratch | path join calls.jsonl)
-        $env.MOCK_T3 = ($scratch | path join t3-fixture)
         $env.MOCK_CACHYOS = ($scratch | path join cachyos-fixture)
-        $env.MOCK_TAGS = (t3-tags [v0.0.99-nightly.20261001.42])
-        t3-source $env.MOCK_T3 0.0.99-nightly.20261001.42 'fixture lock'
         let baseline = ($scratch | path join 'starting checkout')
         mkdir $baseline
         cp --recursive ($source | path join packages) $baseline
@@ -68,7 +65,6 @@ def main [source: path] {
         ^chmod -R u+w $baseline
         '{ outputs = _: {}; }' | save ($baseline | path join flake.nix)
         {fixture: 'preexisting lock edit'} | to json | save ($baseline | path join flake.lock)
-        "\n# preexisting user edit\n" | save --append ($baseline | path join packages/t3code-nightly.nix)
         'unrelated user file' | save ($baseline | path join unrelated.txt)
         ^chmod 640 ($baseline | path join packages/roc-nightly.nix)
         let before = (contents $baseline)
@@ -79,14 +75,10 @@ def main [source: path] {
         assert-success (run-update $checkout [--export $exported])
         assert ((nix-actions) == [
             [flake update]
-            [build --no-link --print-build-logs --file packages/nu-scripts/update-targets.nix roc-nightly t3code-nightly cachyos-eac]
+            [build --no-link --print-build-logs --file packages/nu-scripts/update-targets.nix roc-nightly cachyos-eac]
         ])
-        assert equal (calls | where tool == fetch | get args | flatten) [src pnpmDeps resourceMonitorCargoDeps hyprlandCaptureCargoDeps]
         let after = (contents $checkout)
         assert ($after != $before)
-        let t3 = (open --raw ($checkout | path join packages/t3code-nightly.nix))
-        assert ($t3 | str contains '# preexisting user edit')
-        assert ($t3 | str contains 'version = "0.0.99-nightly.20261001.42";')
         assert equal (open --raw ($checkout | path join unrelated.txt)) 'unrelated user file'
         let roc = (open --raw ($checkout | path join packages/roc-nightly.nix))
         assert ($roc | str contains '2026-10-01-abcdef0')
@@ -136,7 +128,7 @@ def main [source: path] {
         assert-success (run-update $checkout [])
         assert equal (contents $checkout) $after
         assert equal (cachyos-actions) []
-        print 'PASS: all-input refresh, package validation, exact export/restore, modes, dirty edits, and no-change rerun'
+        print 'PASS: all-input refresh, package validation, exact export/restore, modes, unrelated files, and no-change rerun'
 
         let quick = ($scratch | path join 'source only')
         cp --recursive $baseline $quick
@@ -176,14 +168,11 @@ def main [source: path] {
         print 'PASS: --apps updates every locked input except the system ones and the kernel, and still refreshes package sources'
 
         # Chains run in parallel and each step leaves its files updated or
-        # untouched. T3 Code waits for the input refresh, so an input failure
-        # fails its chain too. Whatever succeeded is validated and exported.
+        # untouched. Whatever succeeded is validated and exported.
         let partial = {
-            flake: {failed: ['all flake inputs' 'T3 Code nightly'], kept: [flake.lock packages/t3code-nightly.nix], targets: [roc-nightly cachyos-eac]}
-            git: {failed: ['T3 Code nightly'], kept: [packages/t3code-nightly.nix], targets: [roc-nightly cachyos-eac]}
-            fetch: {failed: ['T3 Code nightly'], kept: [packages/t3code-nightly.nix], targets: [roc-nightly cachyos-eac]}
-            curl: {failed: ['Roc nightly' 'CachyOS EAC kernel'], kept: [packages/roc-nightly.nix modules/nixos/eac/sources.json], targets: [t3code-nightly]}
-            prefetch: {failed: ['CachyOS EAC kernel'], kept: [modules/nixos/eac/sources.json], targets: [roc-nightly t3code-nightly]}
+            flake: {failed: ['all flake inputs'], kept: [flake.lock], targets: [roc-nightly cachyos-eac]}
+            curl: {failed: ['Roc nightly' 'CachyOS EAC kernel'], kept: [packages/roc-nightly.nix modules/nixos/eac/sources.json], targets: []}
+            prefetch: {failed: ['CachyOS EAC kernel'], kept: [modules/nixos/eac/sources.json], targets: [roc-nightly]}
         }
         for failure in ($partial | columns) {
             let case = ($partial | get $failure)
@@ -194,31 +183,31 @@ def main [source: path] {
             let expected = (keep $before $after $case.kept)
             assert equal (contents $work) $expected
             assert equal (open --raw ($work | path join unrelated.txt)) 'unrelated user file'
-            assert (open --raw ($work | path join packages/t3code-nightly.nix) | str contains '# preexisting user edit')
-            assert equal (validation-builds) [[build --no-link --print-build-logs --file packages/nu-scripts/update-targets.nix ...$case.targets]]
+            let builds = if ($case.targets | is-empty) { [] } else { [[build --no-link --print-build-logs --file packages/nu-scripts/update-targets.nix ...$case.targets]] }
+            assert equal (validation-builds) $builds
             let files = (owned-files | where {|file| $file not-in $case.kept })
             assert equal (exported $output) {manifest: $files, payload: $files, failed: $case.failed}
             let payload = ($output | path join sources)
             assert equal ($files | each {|file| open --raw ($payload | path join $file) }) ($files | each {|file| open --raw ($work | path join $file) })
             let errors = (open ($output | path join failures.json) | get error)
-            assert ($errors.0 | str contains (if $failure == fetch { 'T3 Code dependency build failed' } else { $"mock ($failure) failure" }))
-            if $failure == flake { assert ($errors.1 | str contains 'Skipped because all flake inputs failed') }
+            assert ($errors.0 | str contains $"mock ($failure) failure")
         }
         print 'PASS: a failed chain is left out of validation and export, and recorded in failures.json'
 
         # Without an export there is no failure record, so the exit status reports it.
+        # Only flake.lock moved, and the host builds validate it.
         let unexported = ($scratch | path join 'failed without export')
         cp --recursive $baseline $unexported
         let result = (run-update $unexported [] curl)
         assert ($result.exit_code != 0)
         assert ($result.stderr | str contains 'Roc nightly')
-        assert equal (validation-builds) [[build --no-link --print-build-logs --file packages/nu-scripts/update-targets.nix t3code-nightly]]
+        assert equal (validation-builds) []
         assert equal (contents $unexported) (keep $before $after [packages/roc-nightly.nix modules/nixos/eac/sources.json])
-        print 'PASS: a partial failure without an export validates the rest and still exits non-zero'
+        print 'PASS: a partial failure without an export keeps the rest and still exits non-zero'
 
         for case in [
             {failure: 'flake,curl', args: []}
-            {failure: 'git,curl', args: [--skip-inputs]}
+            {failure: 'curl', args: [--skip-inputs]}
         ] {
             let work = ($scratch | path join $"all-failed-($case.failure)")
             let output = ($scratch | path join $"export-all-failed-($case.failure)")

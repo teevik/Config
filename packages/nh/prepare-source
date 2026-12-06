@@ -12,7 +12,9 @@ config_root="$(realpath -- "$1")"
 reference=$2
 
 if [[ -d "$reference" && "$(realpath -- "$reference")" == "$config_root" ]]; then
-    snapshot="$(nix eval --impure --raw --file "$config_root/modules/nixos/minimal/source-snapshot.nix")"
+    # iets answers `nix eval` without writing to the store, so its snapshot
+    # path would not exist. Only the real Nix copies the source in.
+    snapshot="$(IETS_NIX_FALLBACK=always nix eval --impure --raw --file "$config_root/modules/nixos/minimal/source-snapshot.nix")"
     printf 'path:%s\n' "$snapshot"
 else
     printf '%s\n' "$reference"
