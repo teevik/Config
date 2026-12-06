@@ -37,8 +37,24 @@
     settings.extra-sandbox-paths = [ config.programs.ccache.cacheDir ];
   };
 
-  # Persistent cache for project derivations that opt into ccache.
-  programs.ccache.enable = true;
+  programs = {
+    # Persistent cache for project derivations that opt into ccache.
+    ccache.enable = true;
+
+    # GTK/dconf dark mode - run once or use dconf to set:
+    # gsettings set org.gnome.desktop.interface color-scheme prefer-dark
+    # gsettings set org.gnome.desktop.interface cursor-theme catppuccin-mocha-dark-cursors
+    dconf.enable = true;
+
+    # Sets AT-SPI's IsEnabled, without which Firefox and Qt apps don't expose
+    # accessibility trees (T3 Code SnapShots and Codex Computer Use read them).
+    # Chromium/Electron apps also need --force-renderer-accessibility, left off.
+    # The bus itself is services.gnome.at-spi2-core, enabled below.
+    dconf.profiles.user.databases = [
+      { settings."org/gnome/desktop/interface".toolkit-accessibility = true; }
+    ];
+  };
+
   # Temporary: nixpkgs' wrapper integrity check rejects this setgid Perl script,
   # failing the system build. Inspect the cache with `sudo ccache -d /var/cache/ccache -s`.
   security.wrappers.nix-ccache.enable = false;
@@ -94,18 +110,8 @@
     };
   };
 
-  # GTK/dconf dark mode - run once or use dconf to set:
-  # gsettings set org.gnome.desktop.interface color-scheme prefer-dark
-  # gsettings set org.gnome.desktop.interface cursor-theme catppuccin-mocha-dark-cursors
-  programs.dconf.enable = true;
-
-  # Sets AT-SPI's IsEnabled, without which Firefox and Qt apps don't expose
-  # accessibility trees (T3 Code SnapShots and Codex Computer Use read them).
-  # Chromium/Electron apps also need --force-renderer-accessibility, left off.
+  # AT-SPI bus for the toolkit-accessibility setting in programs.dconf above.
   services.gnome.at-spi2-core.enable = true;
-  programs.dconf.profiles.user.databases = [
-    { settings."org/gnome/desktop/interface".toolkit-accessibility = true; }
-  ];
 
   environment.localBinInPath = true;
 
