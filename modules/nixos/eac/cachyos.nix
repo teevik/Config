@@ -9,7 +9,10 @@
 # module was built for, and the kernel config is read from the signed image.
 # `metadata` reads both from the packages, and `configCheck` fails when the
 # stored config no longer matches. Superseded packages move to
-# archive.cachyos.org, which is why every fetch lists both locations.
+# archive.cachyos.org, which is why every fetch lists both locations. The
+# archive comes first: mirror nodes keep serving stale, differently built
+# copies of a superseded release, and fetchurl does not fall back on a hash
+# mismatch. Current packages 404 there and come from the mirror.
 {
   lib,
   pkgs,
@@ -34,8 +37,8 @@ let
     file: hash:
     fetchurl {
       urls = [
-        "https://mirror.cachyos.org/repo/x86_64/cachyos/${file}"
         "https://archive.cachyos.org/archive/cachyos/${file}"
+        "https://mirror.cachyos.org/repo/x86_64/cachyos/${file}"
       ];
       inherit hash;
     };

@@ -31,13 +31,13 @@ let
   );
   cppRuntime = pkgs.lib.getLib (upstreamUnwrapped.stdenv or pkgs.stdenv).cc.cc;
 
-  version = "0.1.14-nightly.20261204.5690";
+  version = "0.1.15-nightly.20261205.5786";
 
   src = pkgs.fetchFromGitHub {
     owner = "pingdotgg";
     repo = "t3code";
     tag = "v${version}";
-    hash = "sha256-+PGHMDoheNTgVD5Tl+btI/EYU2XISjqNZbw7vLKSQdQ=";
+    hash = "sha256-IDp8/PWHuMMnv3kXXn3fHhYSDG1ygSL0EKL4pn3IUtE=";
   };
 
   resourceMonitor = pkgs.rustPlatform.buildRustPackage {
@@ -60,7 +60,7 @@ let
     inherit version src;
     inherit (upstreamUnwrapped) pnpmWorkspaces;
     fetcherVersion = 4;
-    hash = "sha256-pssVsnb+5sY8eCRx7dnZNtdhjNSgsVUAg+9ohANjJjQ=";
+    hash = "sha256-K7j5WuvXwTOWtK1o17e1Eh540BZtIm/8tvA8g1FHDnM=";
   };
 
   nightlyUnwrapped = upstreamUnwrapped.overrideAttrs (oldAttrs: {

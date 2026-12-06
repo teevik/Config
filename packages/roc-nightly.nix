@@ -1,15 +1,15 @@
 { pkgs, ... }:
 let
-  version = "2026-11-30-67e986d";
+  version = "2026-12-05-6dcdf8d";
   release =
     {
       x86_64-linux = {
         arch = "x86_64";
-        hash = "sha256-/384nAh1rZvqZlR/mANsKVP5gPZ+XsDUVhhKjRzfrSg=";
+        hash = "sha256-rh2btwgtuQISJ3wRpsR9KnclnuniyaAbhxC9GAfgJcI=";
       };
       aarch64-linux = {
         arch = "arm64";
-        hash = "sha256-gGB+3s+4EaaVOsfEDrzb08RvaehtRl6EYsqI2h33QTY=";
+        hash = "sha256-yvw3JrWLo0dORNMkAmG15nCp/gY/QYghE7mQq9j5gzA=";
       };
     }
     .${pkgs.stdenv.hostPlatform.system}
