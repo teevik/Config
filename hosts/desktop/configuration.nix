@@ -42,8 +42,10 @@
     ];
   };
 
-  # For dualbooting with windows
-  time.hardwareClockInLocalTime = true;
+  # Keep the RTC in UTC. Dual-booted Windows must match with
+  # HKLM\SYSTEM\CurrentControlSet\Control\TimeZoneInformation\RealTimeIsUniversal=1,
+  # otherwise every boot starts an hour off until NTP syncs.
+  time.hardwareClockInLocalTime = false;
 
   # Infinite timeout for bootloader
   boot.loader.timeout = null;

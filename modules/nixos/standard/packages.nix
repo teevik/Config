@@ -17,8 +17,8 @@ let
     patches = [ ./tofi.patch ];
   });
 
-  t3code-desktop = perSystem.llm-agents.t3code-desktop.override {
-    t3code = perSystem.self.t3code;
+  t3code-desktop-nightly = perSystem.llm-agents.t3code-desktop.override {
+    t3code = perSystem.self.t3code-nightly;
   };
 
   agentPython = pkgs.python3.withPackages (
@@ -171,8 +171,8 @@ in
       perSystem.llm-agents.claude-code
       perSystem.llm-agents.claude-desktop
       perSystem.llm-agents.codex
-      perSystem.self.t3code
-      t3code-desktop
+      perSystem.self.t3code-nightly
+      t3code-desktop-nightly
 
       # Desktop apps
       graphviz

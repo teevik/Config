@@ -9,7 +9,7 @@ local smw = require("split-monitor-workspaces")
 local monitor_overrides = {
   -- Always-on HDR for the Samsung Odyssey G85SB (QD-OLED, HDR True Black 400).
   -- Disabled for now; uncomment the entry to turn it back on.
-  -- ["DP-4"] = {
+  -- ["DP-1"] = {
   --   bitdepth = 10,
   --   cm = "hdr",
   --   -- Brightness of SDR white in nits; the default of 80 is too dim for a desktop.
@@ -144,7 +144,7 @@ hl.animation({ leaf = "workspaces", enabled = true, speed = 6, bezier = "default
 
 smw.setup({
   workspace_count = 10,
-  monitor_priority = { "HDMI-A-2", "DP-4" },
+  monitor_priority = { "HDMI-A-1", "DP-1" },
   keep_focused = true,
   enable_notifications = false,
   enable_persistent_workspaces = true,

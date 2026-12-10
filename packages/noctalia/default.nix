@@ -36,7 +36,6 @@ let
             "nix-search"
             "sony_headphones"
             "nix-status"
-            "crashes"
             "agent-glow"
           ]
         }
@@ -65,8 +64,6 @@ let
     glib # gio, used by Tailnet to open the Tailscale login URL
     gnutar
     gpuScreenRecorder
-    jq # Crashes filters coredumpctl and journal output
-    libnotify # notify-send, used by Crashes
     nix-search-tv
     openssh
     procps

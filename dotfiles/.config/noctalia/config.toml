@@ -116,7 +116,7 @@ end = [
 ]
 
 # Keep the smaller desktop display focused on workspaces and quick controls.
-[bar.main.monitor."HDMI-A-2"]
+[bar.main.monitor."HDMI-A-1"]
 start = ["launcher", "workspaces"]
 center = ["clock"]
 end = [
@@ -178,7 +178,6 @@ enabled = [
   "knyrps/nix-search",
   "estvoid/sony_headphones",
   "mindnbytes/nix-status",
-  "umedbazarov/crashes",
 ]
 
 [[plugins.source]]

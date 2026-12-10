@@ -7,8 +7,6 @@
     modesetting.enable = true;
   };
 
-  hardware.nvidia-container-toolkit.enable = true;
-
   # Hardware video decoding through nvidia-vaapi-driver (NVDEC), which libva
   # doesn't pick on its own. Firefox's RDD sandbox blocks the driver.
   environment.sessionVariables = {

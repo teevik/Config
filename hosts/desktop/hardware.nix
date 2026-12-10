@@ -22,7 +22,15 @@
     "usb_storage"
     "sd_mod"
   ];
-  boot.initrd.kernelModules = [ ];
+  # Load nvidia before amdgpu (the CPU's Radeon) so the 4090 always claims the
+  # first connector names (HDMI-A-1, DP-1). Connector numbers are shared across
+  # GPUs and handed out in driver load order, so without this the names flip
+  # between boots and the Hyprland/Noctalia monitor rules stop matching.
+  boot.initrd.kernelModules = [
+    "nvidia"
+    "nvidia_modeset"
+    "nvidia_drm"
+  ];
   boot.kernelModules = [ "kvm-amd" ];
   boot.extraModulePackages = [ ];
 
