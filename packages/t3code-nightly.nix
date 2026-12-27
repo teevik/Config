@@ -53,17 +53,20 @@ let
       builtins.length pnpmArgs == 1
     ) "t3code-nightly: expected one upstream pnpm argument";
     # Follow upstream's argument names when stable T3 Code changes majors too.
-    pkgs.lib.genAttrs electronArgs (_: electron) // pkgs.lib.genAttrs pnpmArgs (_: pnpm)
+    # Upstream pins its own pnpm with overrideAttrs on this argument, which
+    # would turn ours into a source build without a Cargo.lock; keep ours.
+    pkgs.lib.genAttrs electronArgs (_: electron)
+    // pkgs.lib.genAttrs pnpmArgs (_: pnpm // { overrideAttrs = _: pnpm; })
   );
   cppRuntime = pkgs.lib.getLib (upstreamUnwrapped.stdenv or pkgs.stdenv).cc.cc;
 
-  version = "0.1.17-nightly.20261212.6133";
+  version = "0.1.19-nightly.20261227.6859";
 
   src = pkgs.fetchFromGitHub {
     owner = "pingdotgg";
     repo = "t3code";
     tag = "v${version}";
-    hash = "sha256-QiiTp67uvzcJOWe3qjQsC2WeLFEzg7vIjpM7TD2IaRk=";
+    hash = "sha256-XRIkejepIYMUZAFPXzYUnez7ARl2+Csa+M0gMHaZ/co=";
   };
 
   resourceMonitor = pkgs.rustPlatform.buildRustPackage {
@@ -86,7 +89,7 @@ let
     inherit version src;
     inherit (upstreamUnwrapped) pnpmWorkspaces;
     fetcherVersion = 4;
-    hash = "sha256-1XoFlocX3y1ooVNEarvs5JI2STwzPNSq1b9RnJT9m84=";
+    hash = "sha256-/oqwhr8w63TnI9BLjlqciOVS65rctqYEwFdzt4gqI84=";
   };
 
   nightlyUnwrapped = upstreamUnwrapped.overrideAttrs (oldAttrs: {
