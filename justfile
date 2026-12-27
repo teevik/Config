@@ -20,7 +20,7 @@ stow-adopt:
     stow -v -t ~ --adopt dotfiles
     @echo "Files adopted. Run 'git diff dotfiles/' to review changes."
 
-# Daily: refresh agents, T3 Code, Roc and all inputs but nixpkgs, then apply
+# Daily: refresh agents, T3 Code and all inputs but nixpkgs, then apply
 update-apps: (refresh "--apps" "--no-build") apply
 
 # Full: refresh everything including nixpkgs, then apply; may need a reboot

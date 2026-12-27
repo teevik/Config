@@ -65,6 +65,8 @@ hl.config({
     close_special_on_empty = false,
     on_focus_under_fullscreen = 2,
     middle_click_paste = false,
+    -- Adaptive sync only for fullscreen windows with game or video content.
+    vrr = 3,
   },
 
   input = {
@@ -89,6 +91,8 @@ hl.config({
     gaps_in = 8,
     gaps_out = 12,
     border_size = 2,
+    -- Master switch for tearing; only windows with the immediate rule tear.
+    allow_tearing = true,
 
     col = {
       active_border = "rgb(eba0ac)",
@@ -165,8 +169,45 @@ hl.window_rule({
   match = { class = "^(libreoffice.*)$" },
   suppress_event = "maximize",
 })
-hl.window_rule({ name = "steam-stay-focused", match = { class = "^(steam)$" }, stay_focused = true })
-hl.window_rule({ name = "steam-min-size", match = { class = "^(steam)$" }, min_size = { 1, 1 } })
+-- Steam's dropdown and context menus are separate untitled windows. They close
+-- as soon as they lose focus and can open at 0x0. Keep these rules off the main
+-- window, or it holds focus whenever it is visible.
+hl.window_rule({
+  name = "steam-menus",
+  match = { class = "^steam$", title = "^$" },
+  stay_focused = true,
+  min_size = { 1, 1 },
+})
+hl.window_rule({
+  name = "steam-float-dialogs",
+  match = { class = "^steam$", title = "^(Friends List|Steam Settings|Screenshot Manager|Add Non-Steam Game|Game Servers)$" },
+  float = true,
+  center = true,
+})
+hl.window_rule({
+  -- Steam's "friend is online" and achievement toasts.
+  name = "steam-toasts",
+  match = { class = "^steam$", title = "^notificationtoasts_\\d+_desktop$" },
+  float = true,
+  no_focus = true,
+  no_initial_focus = true,
+  move = { "monitor_w - window_w - 12", "monitor_h - window_h - 12" },
+})
+hl.window_rule({
+  name = "steam-big-picture",
+  match = { class = "^steam$", title = "^Steam Big Picture Mode$" },
+  fullscreen = true,
+})
+hl.window_rule({
+  -- Proton games. Native Linux games use their own class and are not matched.
+  -- The game content type turns on VRR for them (misc.vrr = 3), and immediate
+  -- lets them tear rather than wait for vblank (general.allow_tearing).
+  name = "steam-games",
+  match = { class = "^steam_app_\\d+$" },
+  content = "game",
+  idle_inhibit = "fullscreen",
+  immediate = true,
+})
 hl.window_rule({
   name = "pin-solidtime-widget",
   match = { class = "^solidtime$", float = true },
@@ -197,7 +238,7 @@ hl.bind("SUPER + D", exec("uwsm app -- tofi-drun --drun-launch=true"))
 hl.bind("SUPER + SHIFT + D", exec("noctalia msg panel-toggle launcher"))
 hl.bind("SUPER + CTRL + D", exec("uwsm app -- tofi-drun --drun-launch=true"))
 hl.bind("SUPER + comma", exec("noctalia msg settings-toggle"))
-hl.bind("SUPER + W", exec("uwsm app -- firefox"))
+hl.bind("SUPER + W", exec("uwsm app -- google-chrome-stable"))
 hl.bind("SUPER + F", exec("uwsm app -- nautilus"))
 hl.bind("SUPER + E", exec("uwsm app -- zeditor"))
 -- Bring the existing T3 window here; pressing again while focused hides it.
@@ -216,7 +257,7 @@ hl.bind("SUPER + Z", function()
     hl.dispatch(hl.dsp.focus({ window = window }))
   end
 end)
-hl.bind("SUPER + Backspace", exec("hyprland-scratchpad toggle-exec --name discord --exec 'uwsm app -- vesktop'"))
+hl.bind("SUPER + Backspace", exec("hyprland-scratchpad toggle-exec --name discord --exec 'uwsm app -- discord-phoenix'"))
 hl.bind("SUPER + M", exec("hyprland-scratchpad toggle-exec --name spotify --exec 'uwsm app -- spotify'"))
 hl.bind("SUPER + S", exec("noctalia msg panel-toggle control-center"))
 

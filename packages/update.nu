@@ -76,7 +76,7 @@ def main [
     }
     let catalog = (open ($env.FILE_PWD | path join update-packages.json))
     # T3 Code builds against the locked llm-agents input, so it waits for the
-    # input refresh. Roc only queries release metadata and runs alongside.
+    # input refresh.
     # Each step writes disjoint files: flake.lock, or its catalog package.
     let inputs = if $skip_inputs {
         []
@@ -94,7 +94,6 @@ def main [
     }
     let chains = ([
         ($inputs | append {label: 'T3 Code nightly', script: update-t3code.nu, args: [--no-build], package: t3code-nightly})
-        [{label: 'Roc nightly', script: update-roc.nu, args: [], package: roc-nightly}]
     ] | append $kernel)
     cd $root
     try {

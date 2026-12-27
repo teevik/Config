@@ -23,7 +23,6 @@ let
   };
   cachyos = pkgs.callPackage ../../modules/nixos/eac/cachyos.nix { };
   targets = {
-    roc-nightly = import ../roc-nightly.nix { inherit pkgs; };
     t3code-nightly = import ../t3code-nightly.nix { inherit perSystem pkgs; };
     # Building this verifies every hash and CachyOS signature, and that the
     # stored kernel config matches the image. The updater reads `metadata`.

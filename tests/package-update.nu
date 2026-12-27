@@ -2,7 +2,7 @@ use std/assert
 use test-utils.nu [with-scratch assert-success t3-source t3-tags fixture-hash]
 
 def owned-files [] {
-    [flake.lock modules/nixos/eac/sources.json packages/roc-nightly.nix packages/t3code-nightly.nix]
+    [flake.lock modules/nixos/eac/sources.json packages/t3code-nightly.nix]
 }
 
 def contents [root: path] {
@@ -70,7 +70,7 @@ def main [source: path] {
         {fixture: 'preexisting lock edit'} | to json | save ($baseline | path join flake.lock)
         "\n# preexisting user edit\n" | save --append ($baseline | path join packages/t3code-nightly.nix)
         'unrelated user file' | save ($baseline | path join unrelated.txt)
-        ^chmod 640 ($baseline | path join packages/roc-nightly.nix)
+        ^chmod 640 ($baseline | path join packages/t3code-nightly.nix)
         let before = (contents $baseline)
 
         let checkout = ($scratch | path join 'successful checkout')
@@ -79,7 +79,7 @@ def main [source: path] {
         assert-success (run-update $checkout [--export $exported])
         assert ((nix-actions) == [
             [flake update]
-            [build --no-link --print-build-logs --file packages/nu-scripts/update-targets.nix roc-nightly t3code-nightly cachyos-eac]
+            [build --no-link --print-build-logs --file packages/nu-scripts/update-targets.nix t3code-nightly cachyos-eac]
         ])
         assert equal (calls | where tool == fetch | get args | flatten) [src pnpmDeps resourceMonitorCargoDeps hyprlandCaptureCargoDeps]
         let after = (contents $checkout)
@@ -88,12 +88,6 @@ def main [source: path] {
         assert ($t3 | str contains '# preexisting user edit')
         assert ($t3 | str contains 'version = "0.0.99-nightly.20261001.42";')
         assert equal (open --raw ($checkout | path join unrelated.txt)) 'unrelated user file'
-        let roc = (open --raw ($checkout | path join packages/roc-nightly.nix))
-        assert ($roc | str contains '2026-10-01-abcdef0')
-        for arch in [x64 arm64] {
-            let digest = ('sha256-' + ($arch | hash sha256 --binary | encode base64))
-            assert ($roc | str contains $digest)
-        }
         let mirror = 'https://mirror.cachyos.org/repo/x86_64/cachyos'
         let runfile = 'https://download.nvidia.com/XFree86/Linux-x86_64/999.0.1/NVIDIA-Linux-x86_64-999.0.1.run'
         assert equal (cachyos-actions) [
@@ -128,7 +122,7 @@ def main [source: path] {
         assert equal (open --raw ($exported | path join failures.json) | from json) []
         let payload = ($exported | path join sources)
         assert equal (contents $payload) $after
-        assert equal (^stat --format=%a ($payload | path join packages/roc-nightly.nix) | str trim) '640'
+        assert equal (^stat --format=%a ($payload | path join packages/t3code-nightly.nix) | str trim) '640'
         let restored = ($scratch | path join restored)
         mkdir $restored
         ^cp -a ($payload + '/.') $restored
@@ -144,17 +138,6 @@ def main [source: path] {
         assert equal (nix-actions) [[flake update]]
         assert equal (contents $quick) $after
         print 'PASS: source-only updates refresh all inputs and skip validation builds'
-
-        # Hosted runners can exhaust the shared unauthenticated GitHub quota.
-        # Drive the real updater through a release endpoint that requires auth.
-        let authenticated = ($scratch | path join 'authenticated metadata')
-        cp --recursive $baseline $authenticated
-        with-env {GITHUB_TOKEN: 'fixture-read-only-token'} {
-            assert-success (run-update $authenticated [--no-build] '' 'require-auth')
-        }
-        assert equal (contents $authenticated) $after
-        assert not (open --raw $env.MOCK_LOG | str contains 'fixture-read-only-token')
-        print 'PASS: GitHub release metadata uses the read-only token without putting it in command arguments'
 
         let skipped = ($scratch | path join 'inputs already refreshed')
         cp --recursive $baseline $skipped
@@ -179,11 +162,11 @@ def main [source: path] {
         # untouched. T3 Code waits for the input refresh, so an input failure
         # fails its chain too. Whatever succeeded is validated and exported.
         let partial = {
-            flake: {failed: ['all flake inputs' 'T3 Code nightly'], kept: [flake.lock packages/t3code-nightly.nix], targets: [roc-nightly cachyos-eac]}
-            git: {failed: ['T3 Code nightly'], kept: [packages/t3code-nightly.nix], targets: [roc-nightly cachyos-eac]}
-            fetch: {failed: ['T3 Code nightly'], kept: [packages/t3code-nightly.nix], targets: [roc-nightly cachyos-eac]}
-            curl: {failed: ['Roc nightly' 'CachyOS EAC kernel'], kept: [packages/roc-nightly.nix modules/nixos/eac/sources.json], targets: [t3code-nightly]}
-            prefetch: {failed: ['CachyOS EAC kernel'], kept: [modules/nixos/eac/sources.json], targets: [roc-nightly t3code-nightly]}
+            flake: {failed: ['all flake inputs' 'T3 Code nightly'], kept: [flake.lock packages/t3code-nightly.nix], targets: [cachyos-eac]}
+            git: {failed: ['T3 Code nightly'], kept: [packages/t3code-nightly.nix], targets: [cachyos-eac]}
+            fetch: {failed: ['T3 Code nightly'], kept: [packages/t3code-nightly.nix], targets: [cachyos-eac]}
+            curl: {failed: ['CachyOS EAC kernel'], kept: [modules/nixos/eac/sources.json], targets: [t3code-nightly]}
+            prefetch: {failed: ['CachyOS EAC kernel'], kept: [modules/nixos/eac/sources.json], targets: [t3code-nightly]}
         }
         for failure in ($partial | columns) {
             let case = ($partial | get $failure)
@@ -211,9 +194,9 @@ def main [source: path] {
         cp --recursive $baseline $unexported
         let result = (run-update $unexported [] curl)
         assert ($result.exit_code != 0)
-        assert ($result.stderr | str contains 'Roc nightly')
+        assert ($result.stderr | str contains 'CachyOS EAC kernel')
         assert equal (validation-builds) [[build --no-link --print-build-logs --file packages/nu-scripts/update-targets.nix t3code-nightly]]
-        assert equal (contents $unexported) (keep $before $after [packages/roc-nightly.nix modules/nixos/eac/sources.json])
+        assert equal (contents $unexported) (keep $before $after [modules/nixos/eac/sources.json])
         print 'PASS: a partial failure without an export validates the rest and still exits non-zero'
 
         for case in [
@@ -226,7 +209,7 @@ def main [source: path] {
             let result = (run-update $work [...$case.args --export $output] $case.failure)
             assert ($result.exit_code != 0)
             assert ($result.stderr | str contains 'No update succeeded')
-            assert ($result.stderr | str contains 'Roc nightly')
+            assert ($result.stderr | str contains 'CachyOS EAC kernel')
             assert not ($output | path exists)
             assert equal (validation-builds) []
             assert equal (contents $work) $before
@@ -241,20 +224,6 @@ def main [source: path] {
         assert not ($output | path exists)
         assert equal (contents $invalid) $after
         print 'PASS: all-failed updates and failed validation exit non-zero without an export'
-
-        for release in [roc-invalid-tag roc-missing-arm64 roc-invalid-digest roc-missing-digest roc-duplicate-asset roc-invalid-json] {
-            let work = ($scratch | path join $release)
-            cp --recursive $baseline $work
-            assert ((run-update $work [] '' $release).exit_code != 0)
-            assert equal (open --raw ($work | path join packages/roc-nightly.nix)) (content-of $before packages/roc-nightly.nix)
-        }
-        let roc_drift = ($scratch | path join roc-drift)
-        cp --recursive $baseline $roc_drift
-        content-of $before packages/roc-nightly.nix | save --append ($roc_drift | path join packages/roc-nightly.nix)
-        let roc_before = (open --raw ($roc_drift | path join packages/roc-nightly.nix))
-        assert ((run-update $roc_drift []).exit_code != 0)
-        assert equal (open --raw ($roc_drift | path join packages/roc-nightly.nix)) $roc_before
-        print 'PASS: Roc tag, both architectures, digest validation, duplicate assets, and source drift are checked before writing'
 
         for case in [
             {release: cachyos-two-kernels, failure: ''}

@@ -46,11 +46,6 @@ let
         PYTHONDONTWRITEBYTECODE=1 python3 ${../../tests/noctalia-sony-headphones.py} \
           "$out/share/noctalia/plugins/sony_headphones/scripts/sony_ctl.py"
 
-        # Agent Glow reads cached family names as command lines and only knows
-        # `--resume`, so it never matches sessions that T3 Code starts.
-        chmod -R u+w "$out/share/noctalia/plugins/agent-glow"
-        patch -d "$out/share/noctalia/plugins" -p1 < ${./agent-glow-sessions.patch}
-
         install -m755 ${community}/taildrop/bin/noctalia-taildrop "$out/bin/noctalia-taildrop"
         substituteInPlace "$out/bin/noctalia-taildrop" \
           --replace-fail '#!/usr/bin/env python3' '#!${pkgs.python3}/bin/python3' \

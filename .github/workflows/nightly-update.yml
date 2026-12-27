@@ -62,7 +62,6 @@ jobs:
       - name: Update flake inputs and packages
         id: update
         env:
-          GITHUB_TOKEN: ${{ github.token }}
           NIX_CACHE_SSH_KEY: ${{ secrets.NIX_CACHE_SSH_KEY }}
           NIX_CACHE_SIGNING_KEY: ${{ secrets.NIX_CACHE_SIGNING_KEY }}
         run: bash .github/ci/update-packages.sh "$RUNNER_TEMP/nightly-update"

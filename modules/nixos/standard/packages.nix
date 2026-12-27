@@ -17,10 +17,6 @@ let
     patches = [ ./tofi.patch ];
   });
 
-  t3code-desktop-nightly = perSystem.llm-agents.t3code-desktop.override {
-    t3code = perSystem.self.t3code-nightly;
-  };
-
   agentPython = pkgs.python3.withPackages (
     ps: with ps; [
       # HTTP and parsing
@@ -156,9 +152,6 @@ in
       openssl.dev
       rustup
 
-      # Dev tools - Roc
-      perSystem.self.roc-nightly
-
       # Nix and repo tools
       nix-inspect
       nix-update
@@ -166,13 +159,12 @@ in
       # Work tools
       agent-browser
       perSystem.self.fox
-      perSystem.self.agent-workspace-linux
-      perSystem.llm-agents.chatgpt
+      # perSystem.llm-agents.chatgpt
       perSystem.llm-agents.claude-code
-      perSystem.llm-agents.claude-desktop
+      # perSystem.llm-agents.claude-desktop
       perSystem.llm-agents.codex
-      perSystem.self.t3code-nightly
-      t3code-desktop-nightly
+      perSystem.llm-agents.t3code
+      perSystem.llm-agents.t3code-desktop
 
       # Desktop apps
       graphviz
@@ -184,7 +176,6 @@ in
       obs-studio
       obsidian
       rounded
-      vesktop
       xournalpp
       perSystem.self.zotero
       pavucontrol

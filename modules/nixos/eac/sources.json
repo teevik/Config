@@ -1,8 +1,8 @@
 {
   "kernel": {
-    "release": "7.3.7-2",
-    "hash": "sha256-F0tSYYjsobYz0JxiVoXHLpS7inQElZCSAFJGyK2CUT8=",
-    "nvidiaOpenHash": "sha256-K5WPBDH6ugFvrt+4iJLL7zlsbMYRgE/7s3mRcXM63Fs="
+    "release": "7.3.7-3",
+    "hash": "sha256-HwFpVfMGTW0ui8KSYP62ps7hXAXOqGVqk1t1kNNNTMM=",
+    "nvidiaOpenHash": "sha256-3/l5p9AWC3tlnOW2xQ3ph7cXsAZ+ZGPOTxk/2hcqjfA="
   },
   "systemdBoot": {
     "version": "262.2_1-1",
@@ -369,7 +369,8 @@
     "INTEL_TDX_GUEST": "y",
     "CC_HAS_MARCH_NATIVE": "y",
     "RUSTC_HAS_APXF": "y",
-    "X86_NATIVE_CPU": "y",
+    "GENERIC_CPU": "y",
+    "X86_64_VERSION": "1",
     "X86_INTERNODE_CACHE_SHIFT": "6",
     "X86_L1_CACHE_SHIFT": "6",
     "X86_TSC": "y",

@@ -68,6 +68,9 @@
       // Code action (from nvim <leader>a)
       "space a": "editor::ToggleCodeActions",
 
+      // Rename symbol (LSP)
+      "space r": "editor::Rename",
+
       // LSP symbols (from nvim <leader>ss, <leader>sS)
       "space s s": "outline::Toggle",
       "space s shift-s": "project_symbols::Toggle",
