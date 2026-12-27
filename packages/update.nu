@@ -75,9 +75,6 @@ def main [
         if not ($destination | path dirname | path exists) { error make {msg: 'Export parent directory must exist'} }
     }
     let catalog = (open ($env.FILE_PWD | path join update-packages.json))
-    # T3 Code builds against the locked llm-agents input, so it waits for the
-    # input refresh.
-    # Each step writes disjoint files: flake.lock, or its catalog package.
     let inputs = if $skip_inputs {
         []
     } else if $apps {
@@ -90,29 +87,21 @@ def main [
     let kernel = if $apps {
         []
     } else {
-        [[{label: 'CachyOS EAC kernel', script: update-cachyos-eac.nu, args: [], package: cachyos-eac}]]
+        [{label: 'CachyOS EAC kernel', script: update-cachyos-eac.nu, args: [], package: cachyos-eac}]
     }
-    let chains = ([
-        ($inputs | append {label: 'T3 Code nightly', script: update-t3code.nu, args: [--no-build], package: t3code-nightly})
-    ] | append $kernel)
+    let steps = ($inputs | append $kernel)
     cd $root
     try {
-        let failures = ($chains | par-each --keep-order {|chain|
-            $chain | reduce --fold [] {|step, failed|
-                if ($failed | is-not-empty) {
-                    $failed | append ($step | insert error $"Skipped because ($failed.0.label) failed")
-                } else {
-                    let error = (run-step $step)
-                    if $error == null { [] } else { [($step | insert error $error)] }
-                }
-            }
-        } | flatten)
+        let failures = ($steps | par-each --keep-order {|step|
+            let error = (run-step $step)
+            if $error != null { $step | insert error $error }
+        } | compact)
         let report = ($failures | each {|failure| $"($failure.label): ($failure.error)" } | str join "\n")
-        if ($failures | length) == ($chains | flatten | length) {
+        if ($steps | is-not-empty) and ($failures | length) == ($steps | length) {
             error make {msg: $"No update succeeded.\n($report)"}
         }
         let failed_packages = ($failures | each {|failure| $failure.package } | compact)
-        let packages = ($catalog | columns | where {|name| $name not-in $failed_packages })
+        let packages = ($steps | get package | compact | where {|name| $name not-in $failed_packages })
         let lock = if ($failures | any {|failure| $failure.package == null }) { [] } else { [flake.lock] }
         # With every package failed, flake.lock alone is left to the host builds.
         if not $no_build and ($packages | is-not-empty) {
